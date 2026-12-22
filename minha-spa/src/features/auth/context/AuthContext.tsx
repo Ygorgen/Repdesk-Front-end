@@ -21,14 +21,14 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-
-const BYPASS_AUTH = import.meta.env.VITE_BYPASS_AUTH === 'true';
+const BYPASS_AUTH =
+  import.meta.env.DEV && import.meta.env.VITE_BYPASS_AUTH === 'true';
 
 const DEV_USER: AuthUser = {
   id: 'dev-user',
   name: 'Ygor (Modo Dev)',
   email: 'dev@repdesk.com',
-  tenantName: 'Assistência Matriz',
+  tenantName: 'Assistencia Matriz',
   roles: ['ADMIN', 'TECHNICIAN', 'ATTENDANT'],
 };
 
@@ -38,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     tokenStorage.clear();
-    setUser(BYPASS_AUTH ? DEV_USER : null);
+    setUser(null);
   }, []);
 
   useEffect(() => {
@@ -59,8 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        const currentUser = await authApi.me();
-        setUser(currentUser);
+        setUser(await authApi.me());
       } catch {
         logout();
       } finally {
@@ -68,7 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    bootstrap();
+    void bootstrap();
   }, [logout]);
 
   const login = useCallback(async (payload: LoginRequest) => {
@@ -84,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const hasRole = useCallback(
     (role: Role) => Boolean(user?.roles.includes(role)),
-    [user]
+    [user],
   );
 
   const value = useMemo(
@@ -96,14 +95,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       hasRole,
     }),
-    [user, isLoading, login, logout, hasRole]
+    [user, isLoading, login, logout, hasRole],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth deve ser usado dentro de AuthProvider');
-  return ctx;
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth deve ser usado dentro de AuthProvider');
+  }
+  return context;
 }

@@ -1,12 +1,11 @@
 export type ServiceOrderStatus =
   | 'RECEIVED'
-  | 'IN_ANALYSIS'
+  | 'ANALYSIS'
   | 'WAITING_APPROVAL'
+  | 'WAITING_PARTS'
   | 'IN_REPAIR'
   | 'READY'
-  | 'DELIVERED'
-  | 'CANCELLED'
-  | (string & {});
+  | 'DELIVERED';
 
 export interface ServiceOrder {
   id: number;

@@ -9,13 +9,20 @@ export const tokenStorage = {
     const stored = localStorage.getItem(TENANT_KEY);
     if (stored) return stored;
 
-    // Fallback: extrai "testetech" de "testetech.localhost" se estiver acessando por subdomínio
+    const configuredTenant = import.meta.env.VITE_TENANT_ID?.trim();
+    if (configuredTenant) return configuredTenant;
+
     const { hostname } = window.location;
     if (hostname.endsWith('.localhost')) {
-      const subdomain = hostname.replace('.localhost', '');
+      const subdomain = hostname.split('.')[0];
       if (subdomain && subdomain !== 'www') {
         return subdomain;
       }
+    }
+
+    const parts = hostname.toLowerCase().split('.');
+    if (parts.length >= 3 && parts[0] && parts[0] !== 'www') {
+      return parts[0];
     }
 
     return null;

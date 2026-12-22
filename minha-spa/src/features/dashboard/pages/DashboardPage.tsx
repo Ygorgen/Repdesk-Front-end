@@ -3,7 +3,7 @@ import { useServiceOrders } from '../../service-orders/hooks/useServiceOrders';
 import type { ServiceOrderStatus } from '../../service-orders/model/serviceOrder.types';
 import './DashboardPage.css';
 
-const STATUS_LABEL: Partial<Record<ServiceOrderStatus | 'CANCELLED', string>> = {
+const STATUS_LABEL: Partial<Record<ServiceOrderStatus, string>> = {
   RECEIVED: 'Recebido',
   ANALYSIS: 'Em análise',
   WAITING_APPROVAL: 'Aguard. aprovação',
@@ -11,7 +11,6 @@ const STATUS_LABEL: Partial<Record<ServiceOrderStatus | 'CANCELLED', string>> = 
   IN_REPAIR: 'Em reparo',
   READY: 'Pronto',
   DELIVERED: 'Concluído',
-  CANCELLED: 'Cancelado',
 };
 
 function formatCurrency(value: number): string {
@@ -61,7 +60,7 @@ export function DashboardPage() {
       <section className="rd-kpi-grid">
         <div className="rd-card">
           <div className="rd-kpi-top">
-            <span>📋</span>
+            <span aria-hidden="true">📋</span>
             <span>HOJE</span>
           </div>
           <div className="rd-kpi-value">
@@ -72,7 +71,7 @@ export function DashboardPage() {
 
         <div className="rd-card">
           <div className="rd-kpi-top">
-            <span>⏱️</span>
+            <span aria-hidden="true">⏱️</span>
             <span>ATUAL</span>
           </div>
           <div className="rd-kpi-value">
@@ -83,7 +82,7 @@ export function DashboardPage() {
 
         <div className="rd-card">
           <div className="rd-kpi-top">
-            <span>✅</span>
+            <span aria-hidden="true">✅</span>
             <span>HOJE</span>
           </div>
           <div className="rd-kpi-value">
@@ -94,7 +93,7 @@ export function DashboardPage() {
 
         <div className="rd-card">
           <div className="rd-kpi-top">
-            <span>💼</span>
+            <span aria-hidden="true">💼</span>
             <span>MÊS</span>
           </div>
           <div className="rd-kpi-value">
@@ -130,7 +129,7 @@ export function DashboardPage() {
                 </p>
               </div>
               <span className="rd-badge">
-                {STATUS_LABEL[order.status as ServiceOrderStatus | 'CANCELLED'] ?? order.status}
+                {STATUS_LABEL[order.status] ?? order.status}
               </span>
             </div>
           ))}

@@ -1,9 +1,9 @@
 .rd-os-page {
-  max-width: 1120px;
+  max-width: 1240px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 20px;
 }
 
 .rd-os-header {
@@ -16,21 +16,31 @@
 
 .rd-os-title {
   margin: 0;
-  font-size: 26px;
-  font-weight: 600;
+  font-size: clamp(27px, 3vw, 32px);
+  font-weight: 650;
   color: var(--text-primary);
+  letter-spacing: -0.045em;
 }
 
 .rd-os-subtitle {
   margin: 4px 0 0;
   font-size: 14px;
   color: var(--text-secondary);
+  line-height: 1.55;
 }
 
 .rd-os-search {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
+  padding: 13px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 15px;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(234, 88, 12, 0.07), transparent 45%),
+    rgba(255, 255, 255, 0.018);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.1);
 }
 
 .rd-os-input,
@@ -44,6 +54,10 @@
   background: var(--bg-card);
   color: var(--text-primary);
   outline: none;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
 }
 
 .rd-os-search .rd-os-input {
@@ -61,8 +75,10 @@
 }
 
 .rd-os-input:focus,
-.rd-os-textarea:focus {
-  border-color: rgba(234, 88, 12, 0.55);
+.rd-os-textarea:focus,
+.rd-os-select:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.14);
 }
 
 .rd-os-btn {
@@ -75,9 +91,16 @@
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    transform 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .rd-os-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, 0.17);
   background: rgba(255, 255, 255, 0.09);
 }
 
@@ -88,12 +111,14 @@
 
 .rd-os-btn-primary {
   border-color: transparent;
-  background: var(--accent);
+  background: linear-gradient(100deg, var(--accent), var(--accent-hover));
   color: #fff;
+  box-shadow: 0 7px 18px rgba(234, 88, 12, 0.16);
 }
 
 .rd-os-btn-primary:hover:not(:disabled) {
-  background: var(--accent-hover);
+  border-color: transparent;
+  box-shadow: 0 10px 22px rgba(234, 88, 12, 0.24);
 }
 
 .rd-os-grid {
@@ -103,14 +128,27 @@
 }
 
 .rd-os-card {
-  background: var(--bg-card);
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(255, 255, 255, 0.025), transparent 48%),
+    linear-gradient(145deg, rgba(24, 24, 28, 0.98), rgba(20, 20, 23, 0.98));
   border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  padding: 18px;
+  border-radius: 16px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 14px;
   min-width: 0;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.13);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.rd-os-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(251, 146, 60, 0.2);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.2);
 }
 
 .rd-os-card-top {
@@ -123,7 +161,7 @@
 .rd-os-protocol {
   margin: 0;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 650;
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
@@ -192,6 +230,10 @@
   background: var(--bg-input);
   color: var(--text-primary);
   font-size: 13px;
+  outline: none;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .rd-os-actions {
@@ -268,7 +310,8 @@
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(0, 0, 0, 0.72);
+  background: rgba(5, 5, 7, 0.78);
+  backdrop-filter: blur(7px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -281,13 +324,16 @@
   max-width: 620px;
   max-height: calc(100dvh - 28px);
   overflow-y: auto;
-  background: var(--bg-card);
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(234, 88, 12, 0.08), transparent 42%),
+    #17171a;
   border: 1px solid var(--border-subtle);
-  border-radius: 14px;
-  padding: 20px;
+  border-radius: 18px;
+  padding: 22px;
   display: flex;
   flex-direction: column;
   gap: 14px;
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.48);
 }
 
 .rd-modal-header {
@@ -357,8 +403,17 @@
     flex: 1 1 auto;
   }
 
+  .rd-os-search {
+    padding: 10px;
+    border-radius: 13px;
+  }
+
   .rd-os-card {
     padding: 14px;
+  }
+
+  .rd-os-card:hover {
+    transform: none;
   }
 
   .rd-os-card-top {
@@ -408,5 +463,20 @@
 
   .rd-modal-footer .rd-os-btn {
     flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-os-input,
+  .rd-os-textarea,
+  .rd-os-btn,
+  .rd-os-card,
+  .rd-os-select {
+    transition: none;
+  }
+
+  .rd-os-btn:hover:not(:disabled),
+  .rd-os-card:hover {
+    transform: none;
   }
 }

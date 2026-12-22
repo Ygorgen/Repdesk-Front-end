@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import './LoginForm.css';
 
 export function LoginForm() {
   const { login } = useAuth();
@@ -18,7 +19,7 @@ export function LoginForm() {
 
     try {
       await login({ email, password });
-      navigate('/service-orders', { replace: true });
+      navigate('/', { replace: true });
     } catch {
       setError('E-mail ou senha inválidos.');
     } finally {
@@ -27,32 +28,118 @@ export function LoginForm() {
   };
 
   return (
-    <form onSubmit={handleSubmit} style={{ maxWidth: 360, margin: '4rem auto' }}>
-      <h2>RepDesk — Acesso</h2>
-      <div style={{ marginBottom: 12 }}>
-        <label>E-mail</label>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          style={{ display: 'block', width: '100%' }}
-        />
+    <main className="rd-login-page">
+      <div className="rd-login-card">
+        <section className="rd-login-showcase" aria-label="Sobre o RepDesk">
+          <div className="rd-login-brand">
+            <span className="rd-login-brand-mark" aria-hidden="true">
+              RD
+            </span>
+            <span className="rd-login-brand-name">
+              Rep<span>Desk</span>
+            </span>
+          </div>
+
+          <div className="rd-login-showcase-copy">
+            <span className="rd-login-kicker">
+              <span aria-hidden="true" />
+              Gestão para assistência técnica
+            </span>
+            <h1>
+              Sua operação,
+              <br />
+              em boas mãos.
+            </h1>
+            <p>
+              Organize ordens de serviço e acompanhe a rotina da sua assistência
+              em um só lugar.
+            </p>
+          </div>
+
+          <div className="rd-login-workflow" aria-hidden="true">
+            <div className="rd-login-workflow-heading">
+              <span className="rd-login-workflow-symbol">RD</span>
+              <span>FLUXO DE ATENDIMENTO</span>
+              <span className="rd-login-workflow-indicator" />
+            </div>
+            <div className="rd-login-workflow-step">
+              <span className="rd-login-step-number">01</span>
+              <span>Recebimento do aparelho</span>
+              <span className="rd-login-step-check">✓</span>
+            </div>
+            <div className="rd-login-workflow-step">
+              <span className="rd-login-step-number">02</span>
+              <span>Análise e reparo</span>
+              <span className="rd-login-step-check">✓</span>
+            </div>
+            <div className="rd-login-workflow-step">
+              <span className="rd-login-step-number">03</span>
+              <span>Pronto para retirada</span>
+              <span className="rd-login-step-check">✓</span>
+            </div>
+          </div>
+
+          <p className="rd-login-showcase-footer">
+            Simples para você. Organizado para sua equipe.
+          </p>
+        </section>
+
+        <section className="rd-login-form-panel">
+          <form className="rd-login-form" onSubmit={handleSubmit}>
+            <div className="rd-login-form-heading">
+              <p className="rd-login-eyebrow">Acesso à plataforma</p>
+              <h2>Boas-vindas</h2>
+              <p>Entre com seus dados para continuar.</p>
+            </div>
+
+            {error && (
+              <p className="rd-login-error" role="alert">
+                {error}
+              </p>
+            )}
+
+            <div className="rd-login-field">
+              <label htmlFor="login-email">E-mail</label>
+              <input
+                id="login-email"
+                type="email"
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="voce@empresa.com"
+                required
+              />
+            </div>
+
+            <div className="rd-login-field">
+              <label htmlFor="login-password">Senha</label>
+              <input
+                id="login-password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Digite sua senha"
+                required
+              />
+            </div>
+
+            <button
+              className="rd-login-submit"
+              type="submit"
+              disabled={submitting}
+              aria-busy={submitting}
+            >
+              <span>{submitting ? 'Entrando...' : 'Entrar'}</span>
+              {!submitting && <span aria-hidden="true">→</span>}
+            </button>
+
+            <p className="rd-login-form-footer">
+              RepDesk <span aria-hidden="true">·</span> Gestão da sua assistência
+            </p>
+          </form>
+        </section>
       </div>
-      <div style={{ marginBottom: 12 }}>
-        <label>Senha</label>
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          style={{ display: 'block', width: '100%' }}
-        />
-      </div>
-      {error && <p style={{ color: 'crimson' }}>{error}</p>}
-      <button type="submit" disabled={submitting}>
-        {submitting ? 'Entrando...' : 'Entrar'}
-      </button>
-    </form>
+    </main>
   );
 }
