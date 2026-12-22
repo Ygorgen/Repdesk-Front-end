@@ -2,6 +2,7 @@ import { http } from '../../../shared/api/http';
 import type {
   CreateServiceOrderRequest,
   ServiceOrder,
+  ServiceOrderStatus,
 } from '../model/serviceOrder.types';
 
 export interface PageResponse<T> {
@@ -18,6 +19,25 @@ export interface ServiceOrdersPageParams {
   page?: number;
   size?: number;
   sort?: string;
+}
+
+export interface FindServiceOrdersByStatusParams {
+  status: ServiceOrderStatus;
+  page?: number;
+  size?: number;
+  direction?: 'asc' | 'desc';
+}
+
+function createEmptyPage<T>(page = 0, size = 5): PageResponse<T> {
+  return {
+    content: [],
+    number: page,
+    size,
+    totalElements: 0,
+    totalPages: 0,
+    first: page === 0,
+    last: true,
+  };
 }
 
 export const serviceOrdersApi = {
@@ -49,6 +69,43 @@ export const serviceOrdersApi = {
     }
 
     return data;
+  },
+
+  findByStatus: async (
+    params: FindServiceOrdersByStatusParams,
+  ): Promise<PageResponse<ServiceOrder>> => {
+    const { status, page = 0, size = 5, direction = 'desc' } = params;
+
+    const response = await http.get<PageResponse<ServiceOrder> | ServiceOrder[]>(
+      '/service-orders/status',
+      {
+        params: {
+          status,
+          page,
+          size,
+          direction,
+        },
+        validateStatus: (s) => s === 200 || s === 204,
+      },
+    );
+
+    if (response.status === 204 || !response.data) {
+      return createEmptyPage<ServiceOrder>(page, size);
+    }
+
+    if (Array.isArray(response.data)) {
+      return {
+        content: response.data,
+        number: 0,
+        size: response.data.length,
+        totalElements: response.data.length,
+        totalPages: 1,
+        first: true,
+        last: true,
+      };
+    }
+
+    return response.data;
   },
 
   findById: async (id: number): Promise<ServiceOrder> => {

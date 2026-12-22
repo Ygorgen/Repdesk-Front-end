@@ -1,54 +1,36 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   serviceOrdersApi,
+  type FindServiceOrdersByStatusParams,
   type ServiceOrdersPageParams,
 } from '../api/serviceOrdersApi';
-import type {
-  CreateServiceOrderRequest,
-  ServiceOrder,
-  ServiceOrderStatus,
-} from '../model/serviceOrder.types';
+import type { ServiceOrder, ServiceOrderStatus } from '../model/serviceOrder.types';
 
-const SERVICE_ORDERS_QUERY_KEY = ['service-orders'] as const;
+export const SERVICE_ORDERS_QUERY_KEY = ['service-orders'] as const;
 
 export function useServiceOrders(params: ServiceOrdersPageParams = {}) {
-  const page = params.page ?? 0;
-  const size = params.size ?? 10;
-  const sort = params.sort;
+  const { page = 0, size = 10, sort } = params;
 
   return useQuery({
-    queryKey: [...SERVICE_ORDERS_QUERY_KEY, { page, size, sort }],
+    queryKey: [...SERVICE_ORDERS_QUERY_KEY, 'list', page, size, sort ?? ''],
     queryFn: () => serviceOrdersApi.list({ page, size, sort }),
-    placeholderData: (previousData) => previousData,
   });
 }
 
-export function useCreateServiceOrder() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (payload: CreateServiceOrderRequest) =>
-      serviceOrdersApi.create(payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: SERVICE_ORDERS_QUERY_KEY,
-        refetchType: 'active',
-      });
-    },
-  });
-}
-
-export function useUpdateServiceOrder() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (payload: ServiceOrder) => serviceOrdersApi.update(payload),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: SERVICE_ORDERS_QUERY_KEY,
-        refetchType: 'active',
-      });
-    },
+export function useServiceOrdersByStatus(
+  params: FindServiceOrdersByStatusParams | null,
+) {
+  return useQuery({
+    queryKey: [
+      ...SERVICE_ORDERS_QUERY_KEY,
+      'status',
+      params?.status ?? '',
+      params?.page ?? 0,
+      params?.size ?? 5,
+      params?.direction ?? 'desc',
+    ],
+    queryFn: () => serviceOrdersApi.findByStatus(params!),
+    enabled: Boolean(params?.status),
   });
 }
 
@@ -56,24 +38,16 @@ export function useUpdateServiceOrderStatus() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (params: {
-      id: number;
+    mutationFn: async ({
+      status,
+      order,
+    }: {
+      id?: number;
       status: ServiceOrderStatus;
-      order?: ServiceOrder;
-    }) => {
-      const currentOrder =
-        params.order ?? (await serviceOrdersApi.findById(params.id));
-
-      return serviceOrdersApi.update({
-        ...currentOrder,
-        status: params.status,
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: SERVICE_ORDERS_QUERY_KEY,
-        refetchType: 'active',
-      });
+      order: ServiceOrder;
+    }) => serviceOrdersApi.update({ ...order, status }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: SERVICE_ORDERS_QUERY_KEY });
     },
   });
 }
@@ -82,13 +56,9 @@ export function useDeleteServiceOrder() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (protocol: string) =>
-      serviceOrdersApi.deleteByProtocol(protocol),
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: SERVICE_ORDERS_QUERY_KEY,
-        refetchType: 'active',
-      });
+    mutationFn: (protocol: string) => serviceOrdersApi.deleteByProtocol(protocol),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: SERVICE_ORDERS_QUERY_KEY });
     },
   });
 }

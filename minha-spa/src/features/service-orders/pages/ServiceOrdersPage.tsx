@@ -2,44 +2,43 @@ import { useState, type FormEvent } from 'react';
 import {
   useDeleteServiceOrder,
   useServiceOrders,
+  useServiceOrdersByStatus,
   useUpdateServiceOrderStatus,
 } from '../hooks/useServiceOrders';
 import { serviceOrdersApi } from '../api/serviceOrdersApi';
+import { SERVICE_ORDER_STATUS_OPTIONS } from '../model/serviceOrder.constants';
+import { CreateServiceOrderModal } from '../ui/CreateServiceOrderModal';
+import { EditServiceOrderModal } from '../ui/EditServiceOrderModal';
+import { ServiceOrderCard } from '../ui/ServiceOrderCard';
 import type { ServiceOrder, ServiceOrderStatus } from '../model/serviceOrder.types';
+import './ServiceOrdersPage.css';
 
-const STATUS_OPTIONS: { value: ServiceOrderStatus; label: string }[] = [
-  { value: 'RECEIVED', label: 'Recebido' },
-  { value: 'ANALYSIS', label: 'Em análise' },
-  { value: 'WAITING_APPROVAL', label: 'Aguardando aprovação' },
-  { value: 'WAITING_PARTS', label: 'Aguardando peças' },
-  { value: 'IN_REPAIR', label: 'Em reparo' },
-  { value: 'READY', label: 'Pronto' },
-  { value: 'DELIVERED', label: 'Entregue' },
-];
-
-function formatCurrency(value: number): string {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  }).format(value ?? 0);
-}
-
-function getChecklistSummary(order: ServiceOrder): string {
-  const issues: string[] = [];
-  if (!order.turnsOn) issues.push('Não liga');
-  if (!order.screenWorking) issues.push('Sem imagem');
-  if (!order.touchWorking) issues.push('Touch falhando');
-  if (!order.chargingWorking) issues.push('Não carrega');
-  if (order.physicalDamage) issues.push('Avaria física');
-  if (order.wetDevice) issues.push('Líquido');
-  return issues.length > 0 ? issues.join(' • ') : 'Tudo OK';
-}
+const PAGE_SIZE = 10;
 
 export function ServiceOrdersPage() {
   const [page, setPage] = useState(0);
-  const [size, setSize] = useState(10);
+  const [statusFilter, setStatusFilter] = useState<ServiceOrderStatus | 'ALL'>('ALL');
+  const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
 
-  const { data, isLoading, isError, error, refetch } = useServiceOrders({ page, size });
+  const listQuery = useServiceOrders({
+    page,
+    size: PAGE_SIZE,
+  });
+
+  const statusQuery = useServiceOrdersByStatus(
+    statusFilter === 'ALL'
+      ? null
+      : {
+          status: statusFilter,
+          page,
+          size: PAGE_SIZE,
+          direction,
+        },
+  );
+
+  const { data, isLoading, isError, error, refetch } =
+    statusFilter === 'ALL' ? listQuery : statusQuery;
+
   const updateStatusMutation = useUpdateServiceOrderStatus();
   const deleteMutation = useDeleteServiceOrder();
 
@@ -52,7 +51,11 @@ export function ServiceOrdersPage() {
   const [searchError, setSearchError] = useState<string | null>(null);
   const [isSearching, setIsSearching] = useState(false);
 
-  const handleFetchAll = () => {
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [createdNotice, setCreatedNotice] = useState<string | null>(null);
+  const [editingOrder, setEditingOrder] = useState<ServiceOrder | null>(null);
+
+  const handleRetryFetch = () => {
     setProtocolSearch('');
     setSearchedOrder(null);
     setSearchError(null);
@@ -85,167 +88,188 @@ export function ServiceOrdersPage() {
     }
   };
 
-  const rowsToRender = searchedOrder ? [searchedOrder] : orders;
+  const syncSearchedOrder = (updatedOrder: ServiceOrder) => {
+    setSearchedOrder((current) => {
+      if (!current) return null;
+      const sameOrder =
+        (current.id != null &&
+          updatedOrder.id != null &&
+          current.id === updatedOrder.id) ||
+        current.protocol === updatedOrder.protocol;
+      return sameOrder ? updatedOrder : current;
+    });
+  };
+
+  const handleStatusChange = (
+    order: ServiceOrder,
+    nextStatus: ServiceOrderStatus,
+  ) => {
+    updateStatusMutation.mutate(
+      { id: order.id, status: nextStatus, order },
+      { onSuccess: syncSearchedOrder },
+    );
+  };
+
+  const handleDelete = (protocol: string) => {
+    deleteMutation.mutate(protocol, {
+      onSuccess: () => {
+        setSearchedOrder((current) =>
+          current?.protocol === protocol ? null : current,
+        );
+      },
+    });
+  };
+
+  const cardsToRender = searchedOrder ? [searchedOrder] : orders;
 
   return (
-    <div style={{ maxWidth: 1040, margin: '0 auto', padding: '16px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-        <h1>Ordens de Serviço</h1>
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <select
-            value={size}
-            onChange={(e) => {
-              setSize(Number(e.target.value));
-              setPage(0);
-            }}
-          >
-            <option value={5}>5 / pág</option>
-            <option value={10}>10 / pág</option>
-            <option value={20}>20 / pág</option>
-          </select>
-          <button type="button" onClick={handleFetchAll} disabled={isLoading}>
-            {isLoading ? 'Atualizando...' : 'Buscar todas (GET)'}
-          </button>
+    <div className="rd-os-page">
+      <div className="rd-os-header">
+        <div>
+          <h1 className="rd-os-title">Ordens de Serviço</h1>
+          <p className="rd-os-subtitle">
+            Gestão operacional, busca por protocolo, filtro por status e edição
+          </p>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setIsCreateOpen(true)}
+          className="rd-os-btn rd-os-btn-primary"
+        >
+          + Nova OS
+        </button>
       </div>
 
-      <form onSubmit={handleSearchByProtocol} style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
+      {createdNotice && (
+        <div className="rd-os-empty" role="status">
+          {createdNotice}
+        </div>
+      )}
+
+      <form onSubmit={handleSearchByProtocol} className="rd-os-search">
         <input
           type="text"
           placeholder="Buscar por protocolo (ex.: OS-11122026-FA2659B0)"
           value={protocolSearch}
           onChange={(e) => setProtocolSearch(e.target.value)}
-          style={{ flex: 1, padding: '8px' }}
+          className="rd-os-input"
         />
-        <button type="submit" disabled={isSearching}>
+
+        <select
+          value={statusFilter}
+          onChange={(e) => {
+            setSearchedOrder(null);
+            setSearchError(null);
+            setStatusFilter(e.target.value as ServiceOrderStatus | 'ALL');
+            setPage(0);
+          }}
+          className="rd-os-select"
+          aria-label="Filtrar por status"
+        >
+          <option value="ALL">Todos os status</option>
+          {SERVICE_ORDER_STATUS_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+
+        {statusFilter !== 'ALL' && (
+          <select
+            value={direction}
+            onChange={(e) => {
+              setDirection(e.target.value as 'asc' | 'desc');
+              setPage(0);
+            }}
+            className="rd-os-select"
+            aria-label="Ordenação por data"
+          >
+            <option value="desc">Mais recentes</option>
+            <option value="asc">Mais antigos</option>
+          </select>
+        )}
+
+        <button type="submit" disabled={isSearching} className="rd-os-btn">
           {isSearching ? 'Buscando...' : 'Buscar protocolo'}
         </button>
-        {(protocolSearch || searchedOrder || searchError) && (
+
+        {(protocolSearch ||
+          searchedOrder ||
+          searchError ||
+          statusFilter !== 'ALL') && (
           <button
             type="button"
             onClick={() => {
               setProtocolSearch('');
               setSearchedOrder(null);
               setSearchError(null);
+              setCreatedNotice(null);
+              setStatusFilter('ALL');
+              setDirection('desc');
+              setPage(0);
             }}
+            className="rd-os-btn"
           >
-            Limpar filtro
+            Limpar
           </button>
         )}
       </form>
 
-      {searchError && <p style={{ color: 'crimson' }}>{searchError}</p>}
-
-      {isLoading && <p>Carregando ordens de serviço...</p>}
+      {searchError && <div className="rd-os-error">{searchError}</div>}
+      {isLoading && (
+        <div className="rd-os-empty">Carregando ordens de serviço...</div>
+      )}
 
       {isError && (
-        <div>
-          <p>
+        <div className="rd-os-error">
+          <p style={{ margin: '0 0 10px' }}>
             Erro ao carregar ordens de serviço:{' '}
             {error instanceof Error ? error.message : 'Falha na requisição'}
           </p>
-          <button type="button" onClick={handleFetchAll}>
+          <button
+            type="button"
+            onClick={handleRetryFetch}
+            className="rd-os-btn"
+          >
             Tentar novamente
           </button>
         </div>
       )}
 
-      {!isLoading && !isError && rowsToRender.length === 0 && (
-        <p>Nenhuma ordem de serviço encontrada.</p>
+      {!isLoading && !isError && cardsToRender.length === 0 && (
+        <div className="rd-os-empty">Nenhuma ordem de serviço encontrada.</div>
       )}
 
-      {!isLoading && !isError && rowsToRender.length > 0 && (
+      {!isLoading && !isError && cardsToRender.length > 0 && (
         <>
-          <table border={1} cellPadding={8} cellSpacing={0} width="100%">
-            <thead>
-              <tr>
-                <th>Protocolo</th>
-                <th>Cliente</th>
-                <th>Contato</th>
-                <th>Problema</th>
-                <th>Checklist</th>
-                <th>Valor</th>
-                <th>Entrada</th>
-                <th>Previsão</th>
-                <th>Status</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rowsToRender.map((order) => (
-                <tr key={order.id ?? order.protocol}>
-                  <td>
-                    <strong>{order.protocol}</strong>
-                  </td>
-                  <td>{order.clientName}</td>
-                  <td>{order.contactNumber}</td>
-                  <td>
-                    <div>{order.problem}</div>
-                    {order.observations && <small>{order.observations}</small>}
-                  </td>
-                  <td>{getChecklistSummary(order)}</td>
-                  <td>{formatCurrency(order.budgetAmount)}</td>
-                  <td>{order.deviceReceivedOn}</td>
-                  <td>{order.estimatedCompletionTime ?? '-'}</td>
-                  <td>
-                    <select
-                      value={order.status}
-                      disabled={updateStatusMutation.isPending}
-                      onChange={(e) => {
-                        const nextStatus = e.target.value as ServiceOrderStatus;
-                        updateStatusMutation.mutate(
-                          {
-                            id: order.id,
-                            status: nextStatus,
-                            order,
-                          },
-                          {
-                            onSuccess: (updatedOrder) => {
-                              setSearchedOrder((current) => {
-                                if (!current) return null;
-                                const sameOrder =
-                                  (current.id != null &&
-                                    updatedOrder.id != null &&
-                                    current.id === updatedOrder.id) ||
-                                  current.protocol === updatedOrder.protocol;
-                                return sameOrder ? updatedOrder : current;
-                              });
-                            },
-                          },
-                        );
-                      }}
-                    >
-                      {STATUS_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      disabled={deleteMutation.isPending}
-                      onClick={() => deleteMutation.mutate(order.protocol)}
-                    >
-                      Excluir
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="rd-os-grid">
+            {cardsToRender.map((order) => (
+              <ServiceOrderCard
+                key={order.id ?? order.protocol}
+                order={order}
+                statusOptions={SERVICE_ORDER_STATUS_OPTIONS}
+                isUpdatingStatus={updateStatusMutation.isPending}
+                isDeleting={deleteMutation.isPending}
+                onStatusChange={handleStatusChange}
+                onEdit={setEditingOrder}
+                onDelete={handleDelete}
+              />
+            ))}
+          </div>
 
           {!searchedOrder && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px' }}>
+            <div className="rd-os-pagination">
               <span>
-                Total: {totalElements} • Página {totalPages === 0 ? 0 : page + 1} de {totalPages}
+                Total: {totalElements} • Página {totalPages === 0 ? 0 : page + 1}{' '}
+                de {totalPages}
               </span>
-              <div style={{ display: 'flex', gap: '8px' }}>
+              <div className="rd-os-pagination-actions">
                 <button
                   type="button"
                   disabled={page <= 0 || isLoading}
                   onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  className="rd-os-btn"
                 >
                   Anterior
                 </button>
@@ -253,6 +277,7 @@ export function ServiceOrdersPage() {
                   type="button"
                   disabled={data?.last || page + 1 >= totalPages || isLoading}
                   onClick={() => setPage((p) => p + 1)}
+                  className="rd-os-btn"
                 >
                   Próxima
                 </button>
@@ -261,6 +286,29 @@ export function ServiceOrdersPage() {
           )}
         </>
       )}
+
+      <CreateServiceOrderModal
+        open={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        onCreated={(order: ServiceOrder | undefined) => {
+          setPage(0);
+          setSearchedOrder(null);
+          setSearchError(null);
+          setProtocolSearch('');
+          setCreatedNotice(
+            order?.protocol
+              ? `OS criada com sucesso: ${order.protocol}`
+              : 'Ordem de serviço criada com sucesso.',
+          );
+        }}
+      />
+
+      <EditServiceOrderModal
+        order={editingOrder}
+        statusOptions={SERVICE_ORDER_STATUS_OPTIONS}
+        onClose={() => setEditingOrder(null)}
+        onSaved={syncSearchedOrder}
+      />
     </div>
   );
 }
