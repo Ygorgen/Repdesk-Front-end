@@ -1,7 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { http } from '../../../shared/api/http';
-import { SERVICE_ORDERS_QUERY_KEY } from '../hooks/useServiceOrders';
+import { useUpdateServiceOrder } from '../hooks/useServiceOrders';
 import type { StatusOption } from '../model/serviceOrder.constants';
 import type { ServiceOrder, ServiceOrderStatus } from '../model/serviceOrder.types';
 
@@ -14,6 +12,7 @@ export interface EditServiceOrderModalProps {
 
 interface EditFormState {
   clientName: string;
+  deviceModel: string;
   contactNumber: string;
   problem: string;
   observations: string;
@@ -31,6 +30,7 @@ interface EditFormState {
 function toEditForm(order: ServiceOrder): EditFormState {
   return {
     clientName: order.clientName ?? '',
+    deviceModel: order.deviceModel ?? '',
     contactNumber: order.contactNumber ?? '',
     problem: order.problem ?? '',
     observations: order.observations ?? '',
@@ -52,12 +52,11 @@ export function EditServiceOrderModal({
   onClose,
   onSaved,
 }: EditServiceOrderModalProps) {
-  const queryClient = useQueryClient();
+  const updateMutation = useUpdateServiceOrder();
   const [form, setForm] = useState<EditFormState | null>(
     order ? toEditForm(order) : null,
   );
   const [error, setError] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     setForm(order ? toEditForm(order) : null);
@@ -67,7 +66,7 @@ export function EditServiceOrderModal({
   if (!order || !form) return null;
 
   const handleClose = () => {
-    if (isSaving) return;
+    if (updateMutation.isPending) return;
     setError(null);
     onClose();
   };
@@ -83,14 +82,21 @@ export function EditServiceOrderModal({
 
     const trimmedObservations = form.observations.trim();
     const trimmedEta = form.estimatedCompletionTime.trim();
+    const trimmedDeviceModel = form.deviceModel.trim();
+
+    if (!trimmedDeviceModel) {
+      setError('Informe o modelo do aparelho.');
+      return;
+    }
 
     const payload: ServiceOrder = {
       ...order,
       clientName: form.clientName.trim(),
+      deviceModel: trimmedDeviceModel,
       contactNumber: form.contactNumber.trim(),
       problem: form.problem.trim(),
-      ...(trimmedObservations ? { observations: trimmedObservations } : {}),
-      ...(trimmedEta ? { estimatedCompletionTime: trimmedEta } : {}),
+      observations: trimmedObservations || null,
+      estimatedCompletionTime: trimmedEta || null,
       budgetAmount: normalizedAmount,
       status: form.status,
       turnsOn: form.turnsOn,
@@ -101,16 +107,11 @@ export function EditServiceOrderModal({
       wetDevice: form.wetDevice,
     };
 
-    setIsSaving(true);
     setError(null);
 
     try {
-      const response = await http.put<ServiceOrder>('/service-orders', payload);
-      const updatedOrder = response.data
-        ? { ...payload, ...response.data }
-        : payload;
+      const updatedOrder = await updateMutation.mutateAsync(payload);
 
-      await queryClient.invalidateQueries({ queryKey: SERVICE_ORDERS_QUERY_KEY });
       onSaved(updatedOrder);
       onClose();
     } catch (err) {
@@ -119,8 +120,6 @@ export function EditServiceOrderModal({
           ? err.message
           : 'Não foi possível salvar as alterações.',
       );
-    } finally {
-      setIsSaving(false);
     }
   };
 
@@ -180,6 +179,25 @@ export function EditServiceOrderModal({
               onChange={(e) =>
                 setForm((f) =>
                   f ? { ...f, contactNumber: e.target.value } : f,
+                )
+              }
+              className="rd-os-input"
+            />
+          </div>
+
+          <div>
+            <label className="rd-os-label" htmlFor="edit-device-model">
+              Modelo do aparelho
+            </label>
+            <input
+              id="edit-device-model"
+              type="text"
+              maxLength={100}
+              required
+              value={form.deviceModel}
+              onChange={(e) =>
+                setForm((f) =>
+                  f ? { ...f, deviceModel: e.target.value } : f,
                 )
               }
               className="rd-os-input"
@@ -356,17 +374,17 @@ export function EditServiceOrderModal({
           <button
             type="button"
             onClick={handleClose}
-            disabled={isSaving}
+            disabled={updateMutation.isPending}
             className="rd-os-btn"
           >
             Cancelar
           </button>
           <button
             type="submit"
-            disabled={isSaving}
+            disabled={updateMutation.isPending}
             className="rd-os-btn rd-os-btn-primary"
           >
-            {isSaving ? 'Salvando...' : 'Salvar alterações'}
+            {updateMutation.isPending ? 'Salvando...' : 'Salvar alterações'}
           </button>
         </div>
       </form>

@@ -1,25 +1,36 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
-import { http } from '../api/http';
+import { NavLink, Outlet } from 'react-router-dom';
+import { useAuth, type Role } from '../../features/auth';
 import './AppShell.css';
 
-interface AppShellProps {
-  children: ReactNode;
+interface NavItem {
+  to: string;
+  label: string;
+  end?: boolean;
+  roles?: Role[];
 }
 
-type TenantStatus = 'checking' | 'valid' | 'invalid';
-
-const mainNavItems = [
+const mainNavItems: NavItem[] = [
   { to: '/', label: 'Dashboard', end: true },
   { to: '/service-orders', label: 'Ordens de serviço' },
   { to: '/customers', label: 'Clientes' },
-  { to: '/internal-services', label: 'Serviços internos' },
+  {
+    to: '/internal-services',
+    label: 'Serviços internos',
+    roles: ['ADMIN', 'ATTENDANT'],
+  },
 ];
 
-const managementNavItems = [
-  { to: '/finance', label: 'Financeiro' },
-  { to: '/reports', label: 'Relatórios' },
+const managementNavItems: NavItem[] = [
+  { to: '/finance', label: 'Financeiro', roles: ['ADMIN', 'ATTENDANT'] },
+  { to: '/reports', label: 'Relatórios', roles: ['ADMIN', 'ATTENDANT'] },
+  { to: '/users', label: 'Usuários', roles: ['ADMIN'] },
 ];
+
+const ROLE_LABELS: Record<Role, string> = {
+  ADMIN: 'Administrador',
+  ATTENDANT: 'Balconista',
+  TECHNICIAN: 'Técnico',
+};
 
 function extractSubdomainTenant(): string | null {
   const { hostname } = window.location;
@@ -34,52 +45,20 @@ function extractSubdomainTenant(): string | null {
   return null;
 }
 
-export function AppShell({ children }: AppShellProps) {
+export function AppShell() {
+  const { user, hasRole, logout } = useAuth();
   const tenantSlug = extractSubdomainTenant();
-  const [tenantStatus, setTenantStatus] = useState<TenantStatus>(
-    tenantSlug ? 'checking' : 'invalid',
-  );
-  const [tenantDisplayName, setTenantDisplayName] = useState<string>(
-    tenantSlug ?? 'sem tenant',
-  );
+  const tenantDisplayName = user?.tenantName || tenantSlug || 'sem tenant';
 
-  useEffect(() => {
-    let active = true;
-
-    if (!tenantSlug) {
-      setTenantStatus('invalid');
-      setTenantDisplayName('sem tenant');
-      return;
-    }
-
-    setTenantStatus('checking');
-    setTenantDisplayName(tenantSlug);
-
-    http
-      .get('/service-orders/all', { params: { page: 0, size: 1 } })
-      .then(() => {
-        if (!active) return;
-        setTenantDisplayName(tenantSlug);
-        setTenantStatus('valid');
-      })
-      .catch((err) => {
-        if (!active) return;
-        const status = err?.response?.status;
-        if (status === 400 || status === 403 || status === 404) {
-          setTenantStatus('invalid');
-          return;
-        }
-        // Em erro de rede/CORS ou 500 temporário, não trava o shell inteiro
-        setTenantDisplayName(tenantSlug);
-        setTenantStatus('valid');
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [tenantSlug]);
-
-  const avatarText = (tenantSlug ?? 'RD').slice(0, 2).toUpperCase();
+  const avatarText =
+    user?.name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0] ?? '')
+      .join('')
+      .toUpperCase() || (tenantSlug ?? 'RD').slice(0, 2).toUpperCase();
+  const roleSummary = user?.roles.map((role) => ROLE_LABELS[role]).join(', ');
 
   return (
     <div className="rd-shell">
@@ -90,11 +69,9 @@ export function AppShell({ children }: AppShellProps) {
             Rep<span>Desk</span>
           </span>
           <span
-            className={`rd-tenant-chip ${
-              tenantStatus === 'invalid' ? 'is-invalid' : ''
-            }`}
+            className="rd-tenant-chip"
           >
-            {tenantStatus === 'checking' ? `${tenantSlug}...` : tenantDisplayName}
+            {tenantDisplayName}
           </span>
         </div>
 
@@ -102,9 +79,20 @@ export function AppShell({ children }: AppShellProps) {
           <button type="button" aria-label="Notificações" className="rd-icon-btn">
             🔔
           </button>
-          <div className="rd-avatar" title={`Tenant: ${tenantDisplayName}`}>
+          <div className="rd-account-info">
+            <span className="rd-account-name">{user?.name}</span>
+            <span className="rd-account-role">{roleSummary}</span>
+          </div>
+          <div
+            className="rd-avatar"
+            title={`${user?.name ?? 'Usuário'} • ${tenantDisplayName}`}
+            aria-label={`Conta de ${user?.name ?? 'usuário'}`}
+          >
             {avatarText}
           </div>
+          <button type="button" onClick={logout} className="rd-logout-btn">
+            Sair
+          </button>
         </div>
       </header>
 
@@ -114,35 +102,39 @@ export function AppShell({ children }: AppShellProps) {
             <div className="rd-nav-group">
               <p className="rd-nav-title">Menu principal</p>
               <nav className="rd-nav-list">
-                {mainNavItems.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.end}
-                    className={({ isActive }) =>
-                      `rd-nav-link ${isActive ? 'is-active' : ''}`
-                    }
-                  >
-                    {item.label}
-                  </NavLink>
-                ))}
+                {mainNavItems
+                  .filter((item) => !item.roles || item.roles.some(hasRole))
+                  .map((item) => (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.end}
+                      className={({ isActive }) =>
+                        `rd-nav-link ${isActive ? 'is-active' : ''}`
+                      }
+                    >
+                      {item.label}
+                    </NavLink>
+                  ))}
               </nav>
             </div>
 
             <div className="rd-nav-group">
               <p className="rd-nav-title">Gestão</p>
               <nav className="rd-nav-list">
-                {managementNavItems.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    className={({ isActive }) =>
-                      `rd-nav-link ${isActive ? 'is-active' : ''}`
-                    }
-                  >
-                    {item.label}
-                  </NavLink>
-                ))}
+                {managementNavItems
+                  .filter((item) => !item.roles || item.roles.some(hasRole))
+                  .map((item) => (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      className={({ isActive }) =>
+                        `rd-nav-link ${isActive ? 'is-active' : ''}`
+                      }
+                    >
+                      {item.label}
+                    </NavLink>
+                  ))}
               </nav>
             </div>
           </div>
@@ -161,17 +153,7 @@ export function AppShell({ children }: AppShellProps) {
         </aside>
 
         <main className="rd-main">
-          {tenantStatus === 'invalid' ? (
-            <section className="rd-tenant-guard">
-              <h1>Tenant não encontrado</h1>
-              <p>
-                O subdomínio <strong>{tenantSlug ?? 'atual'}</strong> não está
-                cadastrado no banco. Acesse por um subdomínio de loja válido.
-              </p>
-            </section>
-          ) : (
-            children
-          )}
+          <Outlet />
         </main>
       </div>
     </div>

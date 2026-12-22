@@ -16,7 +16,7 @@
 
 .rd-os-title {
   margin: 0;
-  font-size: clamp(27px, 3vw, 32px);
+  font-size: clamp(29px, 3.2vw, 34px);
   font-weight: 650;
   color: var(--text-primary);
   letter-spacing: -0.045em;
@@ -24,7 +24,7 @@
 
 .rd-os-subtitle {
   margin: 4px 0 0;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--text-secondary);
   line-height: 1.55;
 }
@@ -48,6 +48,7 @@
   flex: 1;
   min-width: 0;
   width: 100%;
+  min-height: 44px;
   padding: 10px 14px;
   border-radius: 10px;
   border: 1px solid var(--border-subtle);
@@ -82,12 +83,12 @@
 }
 
 .rd-os-btn {
-  padding: 10px 16px;
+  padding: 11px 18px;
   border-radius: 10px;
   border: 1px solid var(--border-subtle);
   background: rgba(255, 255, 255, 0.04);
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -160,7 +161,7 @@
 
 .rd-os-protocol {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 650;
   color: var(--text-primary);
   overflow-wrap: anywhere;
@@ -168,13 +169,13 @@
 
 .rd-os-client {
   margin: 3px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
 
 .rd-os-amount {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
   color: var(--success-text);
   white-space: nowrap;
@@ -186,12 +187,12 @@
   gap: 10px 14px;
   padding-top: 12px;
   border-top: 1px solid var(--border-subtle);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .rd-os-label {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--text-muted);
@@ -206,7 +207,7 @@
 .rd-os-obs {
   display: block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
@@ -224,12 +225,13 @@
 .rd-os-select {
   flex: 1 1 160px;
   min-width: 0;
+  min-height: 44px;
   padding: 8px 10px;
   border-radius: 8px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-input);
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 14px;
   outline: none;
   transition:
     border-color 150ms ease,
@@ -248,7 +250,7 @@
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.06);
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
 }
@@ -263,7 +265,7 @@
   border: 1px solid var(--danger-border);
   background: var(--danger-bg);
   color: var(--danger-text);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
 }
@@ -278,7 +280,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-secondary);
 }
 
@@ -293,7 +295,7 @@
   border: 1px solid var(--danger-border);
   background: var(--danger-bg);
   color: var(--danger-text);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .rd-os-empty {
@@ -302,7 +304,7 @@
   border: 1px solid var(--border-subtle);
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 /* Modal de edição */
@@ -345,7 +347,7 @@
 
 .rd-modal-title {
   margin: 0;
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 600;
   color: var(--text-primary);
 }
@@ -374,7 +376,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-primary);
   cursor: pointer;
 }
@@ -396,7 +398,7 @@
 
 @media (max-width: 600px) {
   .rd-os-title {
-    font-size: 22px;
+    font-size: 24px;
   }
 
   .rd-os-search .rd-os-btn {

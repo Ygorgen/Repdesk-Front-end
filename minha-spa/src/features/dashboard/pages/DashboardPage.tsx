@@ -13,18 +13,11 @@ const STATUS_LABEL: Partial<Record<ServiceOrderStatus, string>> = {
   DELIVERED: 'Concluído',
 };
 
-function formatCurrency(value: number): string {
-  return new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-  }).format(value);
-}
-
 export function DashboardPage() {
   const { data, isLoading, isError } = useServiceOrders({
     page: 0,
     size: 20,
-    sort: 'id,desc',
+    direction: 'desc',
   });
 
   const orders = data?.content ?? [];
@@ -35,10 +28,6 @@ export function DashboardPage() {
   const completedCount = orders.filter((o) =>
     ['READY', 'DELIVERED'].includes(o.status),
   ).length;
-
-  const billedTotal = orders.reduce((acc, o) => acc + (o.budgetAmount ?? 0), 0);
-  const costsTotal = 0;
-  const profitTotal = billedTotal - costsTotal;
 
   const recentOrders = orders.slice(0, 5);
   const todayLabel = new Intl.DateTimeFormat('pt-BR', {
@@ -91,16 +80,6 @@ export function DashboardPage() {
           <p className="rd-kpi-label">Concluídas</p>
         </div>
 
-        <div className="rd-card">
-          <div className="rd-kpi-top">
-            <span aria-hidden="true">💼</span>
-            <span>MÊS</span>
-          </div>
-          <div className="rd-kpi-value">
-            {isLoading ? '—' : formatCurrency(profitTotal)}
-          </div>
-          <p className="rd-kpi-label">Lucro acumulado</p>
-        </div>
       </section>
 
       <section className="rd-card">
@@ -136,29 +115,6 @@ export function DashboardPage() {
         </div>
       </section>
 
-      <section className="rd-card">
-        <div className="rd-section-head">
-          <div>
-            <h2 className="rd-section-title">Resumo financeiro</h2>
-            <p className="rd-page-date">{todayLabel}</p>
-          </div>
-        </div>
-
-        <div className="rd-finance-rows">
-          <div className="rd-finance-row">
-            <span>Total cobrado</span>
-            <strong>{formatCurrency(billedTotal)}</strong>
-          </div>
-          <div className="rd-finance-row">
-            <span>Custos</span>
-            <strong>{formatCurrency(costsTotal)}</strong>
-          </div>
-          <div className="rd-finance-total">
-            <span>Lucro</span>
-            <span className="rd-finance-profit">{formatCurrency(profitTotal)}</span>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

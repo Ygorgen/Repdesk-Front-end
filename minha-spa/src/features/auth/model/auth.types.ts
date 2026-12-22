@@ -5,6 +5,7 @@ export interface AuthUser {
   name: string;
   email: string;
   tenantName: string;
+  enabled: boolean;
   roles: Role[];
 }
 

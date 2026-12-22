@@ -4,16 +4,24 @@ import {
   type FindServiceOrdersByStatusParams,
   type ServiceOrdersPageParams,
 } from '../api/serviceOrdersApi';
-import type { ServiceOrder, ServiceOrderStatus } from '../model/serviceOrder.types';
+import type {
+  CreateServiceOrderRequest,
+  ServiceOrder,
+  ServiceOrderStatus,
+} from '../model/serviceOrder.types';
 
 export const SERVICE_ORDERS_QUERY_KEY = ['service-orders'] as const;
 
-export function useServiceOrders(params: ServiceOrdersPageParams = {}) {
-  const { page = 0, size = 10, sort } = params;
+export function useServiceOrders(
+  params: ServiceOrdersPageParams = {},
+  enabled = true,
+) {
+  const { page = 0, size = 10, direction = 'desc' } = params;
 
   return useQuery({
-    queryKey: [...SERVICE_ORDERS_QUERY_KEY, 'list', page, size, sort ?? ''],
-    queryFn: () => serviceOrdersApi.list({ page, size, sort }),
+    queryKey: [...SERVICE_ORDERS_QUERY_KEY, 'list', page, size, direction],
+    queryFn: () => serviceOrdersApi.list({ page, size, direction }),
+    enabled,
   });
 }
 
@@ -34,6 +42,29 @@ export function useServiceOrdersByStatus(
   });
 }
 
+export function useCreateServiceOrder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (request: CreateServiceOrderRequest) =>
+      serviceOrdersApi.create(request),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: SERVICE_ORDERS_QUERY_KEY });
+    },
+  });
+}
+
+export function useUpdateServiceOrder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (order: ServiceOrder) => serviceOrdersApi.update(order),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: SERVICE_ORDERS_QUERY_KEY });
+    },
+  });
+}
+
 export function useUpdateServiceOrderStatus() {
   const queryClient = useQueryClient();
 
@@ -42,10 +73,9 @@ export function useUpdateServiceOrderStatus() {
       status,
       order,
     }: {
-      id?: number;
       status: ServiceOrderStatus;
       order: ServiceOrder;
-    }) => serviceOrdersApi.update({ ...order, status }),
+    }) => serviceOrdersApi.updateStatus(order.protocol, status),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: SERVICE_ORDERS_QUERY_KEY });
     },

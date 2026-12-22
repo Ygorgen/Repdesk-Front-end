@@ -1,18 +1,15 @@
 import { useState, type FormEvent } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { http } from '../../../shared/api/http';
-import { SERVICE_ORDERS_QUERY_KEY } from '../hooks/useServiceOrders';
-import { SERVICE_ORDER_STATUS_OPTIONS } from '../model/serviceOrder.constants';
-import type { ServiceOrder, ServiceOrderStatus } from '../model/serviceOrder.types';
+import { useCreateServiceOrder } from '../hooks/useServiceOrders';
+import type { CreateServiceOrderRequest, ServiceOrder } from '../model/serviceOrder.types';
 
 interface OrderFormState {
   clientName: string;
+  deviceModel: string;
   contactNumber: string;
   problem: string;
   observations: string;
   estimatedCompletionTime: string;
   budgetAmount: string;
-  status: ServiceOrderStatus;
   turnsOn: boolean;
   screenWorking: boolean;
   touchWorking: boolean;
@@ -24,12 +21,12 @@ interface OrderFormState {
 function createEmptyForm(): OrderFormState {
   return {
     clientName: '',
+    deviceModel: '',
     contactNumber: '',
     problem: '',
     observations: '',
     estimatedCompletionTime: '',
     budgetAmount: '0',
-    status: 'RECEIVED',
     turnsOn: true,
     screenWorking: true,
     touchWorking: true,
@@ -50,15 +47,14 @@ export function CreateServiceOrderModal({
   onClose,
   onCreated,
 }: CreateServiceOrderModalProps) {
-  const queryClient = useQueryClient();
+  const createMutation = useCreateServiceOrder();
   const [form, setForm] = useState<OrderFormState>(createEmptyForm);
   const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!open) return null;
 
   const handleClose = () => {
-    if (isSubmitting) return;
+    if (createMutation.isPending) return;
     setError(null);
     onClose();
   };
@@ -74,15 +70,21 @@ export function CreateServiceOrderModal({
 
     const trimmedObservations = form.observations.trim();
     const trimmedEta = form.estimatedCompletionTime.trim();
+    const trimmedDeviceModel = form.deviceModel.trim();
 
-    const payload = {
+    if (!trimmedDeviceModel) {
+      setError('Informe o modelo do aparelho.');
+      return;
+    }
+
+    const payload: CreateServiceOrderRequest = {
       clientName: form.clientName.trim(),
+      deviceModel: trimmedDeviceModel,
       contactNumber: form.contactNumber.trim(),
       problem: form.problem.trim(),
       ...(trimmedObservations ? { observations: trimmedObservations } : {}),
       ...(trimmedEta ? { estimatedCompletionTime: trimmedEta } : {}),
       budgetAmount: normalizedAmount,
-      status: form.status,
       turnsOn: form.turnsOn,
       screenWorking: form.screenWorking,
       touchWorking: form.touchWorking,
@@ -91,15 +93,13 @@ export function CreateServiceOrderModal({
       wetDevice: form.wetDevice,
     };
 
-    setIsSubmitting(true);
     setError(null);
 
     try {
-      const response = await http.post<ServiceOrder>('/service-orders', payload);
-      await queryClient.invalidateQueries({ queryKey: SERVICE_ORDERS_QUERY_KEY });
+      const createdOrder = await createMutation.mutateAsync(payload);
 
       setForm(createEmptyForm());
-      onCreated?.(response.data);
+      onCreated?.(createdOrder);
       onClose();
     } catch (err) {
       setError(
@@ -107,8 +107,6 @@ export function CreateServiceOrderModal({
           ? err.message
           : 'Não foi possível criar a ordem de serviço.',
       );
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -175,6 +173,23 @@ export function CreateServiceOrderModal({
           </div>
 
           <div>
+            <label className="rd-os-label" htmlFor="create-device-model">
+              Modelo do aparelho
+            </label>
+            <input
+              id="create-device-model"
+              type="text"
+              maxLength={100}
+              required
+              value={form.deviceModel}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, deviceModel: e.target.value }))
+              }
+              className="rd-os-input"
+            />
+          </div>
+
+          <div>
             <label className="rd-os-label" htmlFor="create-amount">
               Valor (R$)
             </label>
@@ -209,30 +224,6 @@ export function CreateServiceOrderModal({
               }
               className="rd-os-input"
             />
-          </div>
-
-          <div className="rd-modal-full">
-            <label className="rd-os-label" htmlFor="create-status">
-              Status inicial
-            </label>
-            <select
-              id="create-status"
-              value={form.status}
-              onChange={(e) =>
-                setForm((f) => ({
-                  ...f,
-                  status: e.target.value as ServiceOrderStatus,
-                }))
-              }
-              className="rd-os-select"
-              style={{ width: '100%' }}
-            >
-              {SERVICE_ORDER_STATUS_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
           </div>
 
           <div className="rd-modal-full">
@@ -333,17 +324,17 @@ export function CreateServiceOrderModal({
           <button
             type="button"
             onClick={handleClose}
-            disabled={isSubmitting}
+            disabled={createMutation.isPending}
             className="rd-os-btn"
           >
             Cancelar
           </button>
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={createMutation.isPending}
             className="rd-os-btn rd-os-btn-primary"
           >
-            {isSubmitting ? 'Criando...' : 'Criar OS'}
+            {createMutation.isPending ? 'Criando...' : 'Criar OS'}
           </button>
         </div>
       </form>

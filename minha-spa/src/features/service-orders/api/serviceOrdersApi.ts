@@ -18,7 +18,7 @@ export interface PageResponse<T> {
 export interface ServiceOrdersPageParams {
   page?: number;
   size?: number;
-  sort?: string;
+  direction?: 'asc' | 'desc';
 }
 
 export interface FindServiceOrdersByStatusParams {
@@ -40,35 +40,41 @@ function createEmptyPage<T>(page = 0, size = 5): PageResponse<T> {
   };
 }
 
+function toPage<T>(
+  data: PageResponse<T> | T[],
+  page: number,
+  size: number,
+): PageResponse<T> {
+  if (!Array.isArray(data)) return data;
+
+  return {
+    content: data,
+    number: page,
+    size,
+    totalElements: data.length,
+    totalPages: data.length === 0 ? 0 : 1,
+    first: page === 0,
+    last: true,
+  };
+}
+
 export const serviceOrdersApi = {
   list: async (
     params: ServiceOrdersPageParams = {},
   ): Promise<PageResponse<ServiceOrder>> => {
-    const { page = 0, size = 10, sort } = params;
+    const { page = 0, size = 10, direction = 'desc' } = params;
     const { data } = await http.get<PageResponse<ServiceOrder> | ServiceOrder[]>(
       '/service-orders/all',
       {
         params: {
           page,
           size,
-          ...(sort ? { sort } : {}),
+          direction,
         },
       },
     );
 
-    if (Array.isArray(data)) {
-      return {
-        content: data,
-        number: 0,
-        size: data.length,
-        totalElements: data.length,
-        totalPages: 1,
-        first: true,
-        last: true,
-      };
-    }
-
-    return data;
+    return toPage(data, page, size);
   },
 
   findByStatus: async (
@@ -93,19 +99,7 @@ export const serviceOrdersApi = {
       return createEmptyPage<ServiceOrder>(page, size);
     }
 
-    if (Array.isArray(response.data)) {
-      return {
-        content: response.data,
-        number: 0,
-        size: response.data.length,
-        totalElements: response.data.length,
-        totalPages: 1,
-        first: true,
-        last: true,
-      };
-    }
-
-    return response.data;
+    return toPage(response.data, page, size);
   },
 
   findById: async (id: number): Promise<ServiceOrder> => {
@@ -120,20 +114,44 @@ export const serviceOrdersApi = {
     return data;
   },
 
-  findByDate: async (date: string): Promise<ServiceOrder[]> => {
+  findByDate: async (
+    date: string,
+    params: Omit<FindServiceOrdersByStatusParams, 'status'> = {},
+  ): Promise<PageResponse<ServiceOrder>> => {
+    const { page = 0, size = 5, direction = 'desc' } = params;
     // Formato esperado pelo @DateTimeFormat(pattern = "dd-MM-yyyy")
-    const { data } = await http.get<ServiceOrder[]>('/service-orders/date', {
-      params: { date },
-    });
-    return Array.isArray(data) ? data : [];
+    const response = await http.get<PageResponse<ServiceOrder> | ServiceOrder[]>(
+      '/service-orders/date',
+      {
+        params: { date, page, size, direction },
+        validateStatus: (status) => status === 200 || status === 204,
+      },
+    );
+
+    if (response.status === 204 || !response.data) {
+      return createEmptyPage<ServiceOrder>(page, size);
+    }
+    return toPage(response.data, page, size);
   },
 
-  findByMonth: async (month: string): Promise<ServiceOrder[]> => {
+  findByMonth: async (
+    month: string,
+    params: Omit<FindServiceOrdersByStatusParams, 'status'> = {},
+  ): Promise<PageResponse<ServiceOrder>> => {
+    const { page = 0, size = 5, direction = 'desc' } = params;
     // Formato esperado pelo @DateTimeFormat(pattern = "MM-yyyy")
-    const { data } = await http.get<ServiceOrder[]>('/service-orders/month', {
-      params: { month },
-    });
-    return Array.isArray(data) ? data : [];
+    const response = await http.get<PageResponse<ServiceOrder> | ServiceOrder[]>(
+      '/service-orders/month',
+      {
+        params: { month, page, size, direction },
+        validateStatus: (status) => status === 200 || status === 204,
+      },
+    );
+
+    if (response.status === 204 || !response.data) {
+      return createEmptyPage<ServiceOrder>(page, size);
+    }
+    return toPage(response.data, page, size);
   },
 
   create: async (payload: CreateServiceOrderRequest): Promise<ServiceOrder> => {
@@ -143,6 +161,17 @@ export const serviceOrdersApi = {
 
   update: async (payload: ServiceOrder): Promise<ServiceOrder> => {
     const { data } = await http.put<ServiceOrder>('/service-orders', payload);
+    return data;
+  },
+
+  updateStatus: async (
+    protocol: string,
+    status: ServiceOrderStatus,
+  ): Promise<ServiceOrder> => {
+    const { data } = await http.patch<ServiceOrder>(
+      `/service-orders/${encodeURIComponent(protocol)}/status`,
+      { status },
+    );
     return data;
   },
 

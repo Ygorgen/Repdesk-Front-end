@@ -1,5 +1,9 @@
 import { http } from '../../../shared/api/http';
-import type { AuthUser, LoginRequest, LoginResponse } from '../model/auth.types';
+import type {
+  AuthUser,
+  LoginRequest,
+  LoginResponse,
+} from '../model/auth.types';
 
 export const authApi = {
   login: async (payload: LoginRequest): Promise<LoginResponse> => {

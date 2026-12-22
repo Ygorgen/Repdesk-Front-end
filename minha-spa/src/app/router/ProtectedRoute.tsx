@@ -3,14 +3,21 @@ import { useAuth, type Role } from '../../features/auth';
 
 interface ProtectedRouteProps {
   requiredRole?: Role;
+  requiredRoles?: Role[];
 }
 
-export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
+export function ProtectedRoute({ requiredRole, requiredRoles }: ProtectedRouteProps) {
   const { isAuthenticated, isLoading, hasRole } = useAuth();
 
   if (isLoading) return <p>Validando sessão...</p>;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
-  if (requiredRole && !hasRole(requiredRole)) {
+  const hasAccess = requiredRole
+    ? hasRole(requiredRole)
+    : requiredRoles
+      ? requiredRoles.some(hasRole)
+      : true;
+
+  if (!hasAccess) {
     return <Navigate to="/forbidden" replace />;
   }
 

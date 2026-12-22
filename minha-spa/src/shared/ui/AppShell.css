@@ -36,7 +36,7 @@
   background: linear-gradient(145deg, var(--accent-hover), #c2410c);
   color: #fff;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -45,7 +45,7 @@
 
 .rd-brand-name {
   font-weight: 600;
-  font-size: 16px;
+  font-size: 17px;
   letter-spacing: -0.02em;
 }
 
@@ -54,7 +54,7 @@
 }
 
 .rd-tenant-chip {
-  font-size: 12px;
+  font-size: 13px;
   padding: 5px 10px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.05);
@@ -73,6 +73,50 @@
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.rd-account-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 190px;
+  gap: 2px;
+}
+
+.rd-account-name,
+.rd-account-role {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rd-account-name {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.rd-account-role {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.rd-logout-btn {
+  min-height: 36px;
+  padding: 0 11px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.035);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.rd-logout-btn:hover {
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+  background: var(--danger-bg);
 }
 
 .rd-icon-btn {
@@ -105,7 +149,7 @@
   border: 1px solid rgba(251, 146, 60, 0.2);
   background: linear-gradient(145deg, #29211d, #1f1d1c);
   color: #fdba74;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -140,7 +184,7 @@
 .rd-nav-title {
   margin: 0 0 10px;
   padding: 0 10px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.12em;
@@ -157,10 +201,10 @@
   position: relative;
   display: flex;
   align-items: center;
-  min-height: 42px;
+  min-height: 44px;
   padding: 9px 12px 9px 15px;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--text-secondary);
   border: 1px solid transparent;
   transition:
@@ -199,7 +243,7 @@
 .rd-version {
   margin: 0;
   padding: 0 15px 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -223,13 +267,13 @@
 
 .rd-tenant-guard h1 {
   margin: 0 0 8px;
-  font-size: 20px;
+  font-size: 21px;
   color: var(--text-primary);
 }
 
 .rd-tenant-guard p {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--text-secondary);
 }
 
@@ -271,7 +315,7 @@
   }
 
   .rd-nav-link {
-    min-height: 38px;
+    min-height: 40px;
     padding: 8px 11px;
     white-space: nowrap;
   }
@@ -289,7 +333,7 @@
   }
 
   .rd-sidebar-footer .rd-nav-link {
-    min-height: 34px;
+    min-height: 36px;
   }
 
   .rd-version {
@@ -318,16 +362,25 @@
   }
 
   .rd-brand-name {
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .rd-tenant-chip {
     padding: 4px 8px;
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .rd-topbar-actions {
     gap: 8px;
+  }
+
+  .rd-account-info {
+    display: none;
+  }
+
+  .rd-logout-btn {
+    min-height: 32px;
+    padding: 0 9px;
   }
 
   .rd-icon-btn,
@@ -357,7 +410,7 @@
   }
 
   .rd-nav-link {
-    font-size: 12px;
+    font-size: 13px;
   }
 
   .rd-main {

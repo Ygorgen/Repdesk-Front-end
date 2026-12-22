@@ -7,9 +7,12 @@ export type ServiceOrderStatus =
   | 'READY'
   | 'DELIVERED';
 
+export type PaymentMethod = 'PIX' | 'CREDIT' | 'DEBIT' | 'CASH';
+
 export interface ServiceOrder {
   id: number;
   clientName: string;
+  deviceModel?: string | null;
   protocol: string;
   contactNumber: string;
   status: ServiceOrderStatus;
@@ -20,8 +23,12 @@ export interface ServiceOrder {
   chargingWorking: boolean;
   physicalDamage: boolean;
   wetDevice: boolean;
-  observations: string | null;
+  observations?: string | null;
   budgetAmount: number;
+  paymentMethod?: PaymentMethod | null;
+  paymentAmount?: number | null;
+  secondPaymentMethod?: PaymentMethod | null;
+  secondPaymentAmount?: number | null;
   deviceReceivedOn: string;
   estimatedCompletionTime: string | null;
   deliveredAt?: string | null;
@@ -29,9 +36,24 @@ export interface ServiceOrder {
 
 export type CreateServiceOrderRequest = Omit<
   ServiceOrder,
-  'id' | 'protocol' | 'deviceReceivedOn' | 'deliveredAt'
+  | 'id'
+  | 'protocol'
+  | 'status'
+  | 'deviceReceivedOn'
+  | 'deliveredAt'
+  | 'deviceModel'
+  | 'observations'
+  | 'estimatedCompletionTime'
+  | 'paymentMethod'
+  | 'paymentAmount'
+  | 'secondPaymentMethod'
+  | 'secondPaymentAmount'
 > & {
-  protocol?: string;
-  status?: ServiceOrderStatus;
-  deviceReceivedOn?: string;
+  deviceModel: string;
+  observations?: string | null;
+  estimatedCompletionTime?: string | null;
+  paymentMethod?: PaymentMethod | null;
+  paymentAmount?: number | null;
+  secondPaymentMethod?: PaymentMethod | null;
+  secondPaymentAmount?: number | null;
 };

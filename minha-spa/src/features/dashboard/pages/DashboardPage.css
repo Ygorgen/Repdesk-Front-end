@@ -16,7 +16,7 @@
 
 .rd-page-title {
   margin: 0;
-  font-size: clamp(27px, 3vw, 32px);
+  font-size: clamp(29px, 3.2vw, 34px);
   font-weight: 650;
   color: var(--text-primary);
   letter-spacing: -0.045em;
@@ -24,7 +24,7 @@
 
 .rd-page-subtitle {
   margin: 4px 0 0;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--text-secondary);
   line-height: 1.55;
 }
@@ -38,7 +38,7 @@
   border: 1px solid rgba(255, 255, 255, 0.075);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.025);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
@@ -46,12 +46,12 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 16px;
+  padding: 11px 18px;
   border-radius: 10px;
   border: 0;
   background: linear-gradient(100deg, var(--accent), var(--accent-hover));
   color: #fff;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   cursor: pointer;
   box-shadow: 0 8px 20px rgba(234, 88, 12, 0.18);
@@ -100,7 +100,7 @@
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 19px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 650;
   letter-spacing: 0.1em;
   color: var(--text-secondary);
@@ -114,11 +114,11 @@
   border: 1px solid rgba(251, 146, 60, 0.13);
   border-radius: 12px;
   background: var(--accent-soft);
-  font-size: 16px;
+  font-size: 17px;
 }
 
 .rd-kpi-value {
-  font-size: clamp(25px, 2.5vw, 32px);
+  font-size: clamp(27px, 2.7vw, 34px);
   font-weight: 650;
   color: var(--text-primary);
   letter-spacing: -0.04em;
@@ -127,7 +127,7 @@
 
 .rd-kpi-label {
   margin: 7px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-secondary);
 }
 
@@ -141,14 +141,14 @@
 
 .rd-section-title {
   margin: 0;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 650;
   color: var(--text-primary);
   letter-spacing: -0.02em;
 }
 
 .rd-link-accent {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--accent-text);
   transition: color 150ms ease;
 }
@@ -182,19 +182,19 @@
 
 .rd-order-client {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--text-primary);
 }
 
 .rd-order-meta {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-secondary);
 }
 
 .rd-badge {
-  font-size: 12px;
+  font-size: 13px;
   padding: 4px 10px;
   border-radius: 999px;
   border: 1px solid rgba(251, 146, 60, 0.18);
@@ -207,7 +207,7 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .rd-finance-row {
@@ -234,7 +234,7 @@
 }
 
 .rd-finance-profit {
-  font-size: 20px;
+  font-size: 21px;
   color: var(--success-text);
   font-variant-numeric: tabular-nums;
 }
@@ -278,6 +278,6 @@
   }
 
   .rd-badge {
-    font-size: 10px;
+    font-size: 11px;
   }
 }

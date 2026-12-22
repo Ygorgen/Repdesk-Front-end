@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useAuth } from '../../auth';
 import {
   useDeleteServiceOrder,
   useServiceOrders,
@@ -16,6 +17,8 @@ import './ServiceOrdersPage.css';
 const PAGE_SIZE = 10;
 
 export function ServiceOrdersPage() {
+  const { hasRole } = useAuth();
+  const canManageOrders = hasRole('ADMIN') || hasRole('ATTENDANT');
   const [page, setPage] = useState(0);
   const [statusFilter, setStatusFilter] = useState<ServiceOrderStatus | 'ALL'>('ALL');
   const [direction, setDirection] = useState<'asc' | 'desc'>('desc');
@@ -23,7 +26,8 @@ export function ServiceOrdersPage() {
   const listQuery = useServiceOrders({
     page,
     size: PAGE_SIZE,
-  });
+    direction,
+  }, statusFilter === 'ALL');
 
   const statusQuery = useServiceOrdersByStatus(
     statusFilter === 'ALL'
@@ -53,6 +57,7 @@ export function ServiceOrdersPage() {
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [createdNotice, setCreatedNotice] = useState<string | null>(null);
+  const [mutationError, setMutationError] = useState<string | null>(null);
   const [editingOrder, setEditingOrder] = useState<ServiceOrder | null>(null);
 
   const handleRetryFetch = () => {
@@ -104,17 +109,35 @@ export function ServiceOrdersPage() {
     order: ServiceOrder,
     nextStatus: ServiceOrderStatus,
   ) => {
+    setMutationError(null);
     updateStatusMutation.mutate(
-      { id: order.id, status: nextStatus, order },
-      { onSuccess: syncSearchedOrder },
+      { status: nextStatus, order },
+      {
+        onSuccess: syncSearchedOrder,
+        onError: (error: unknown) => {
+          setMutationError(
+            error instanceof Error
+              ? error.message
+              : 'Não foi possível atualizar o status.',
+          );
+        },
+      },
     );
   };
 
   const handleDelete = (protocol: string) => {
+    setMutationError(null);
     deleteMutation.mutate(protocol, {
       onSuccess: () => {
         setSearchedOrder((current) =>
           current?.protocol === protocol ? null : current,
+        );
+      },
+      onError: (error: unknown) => {
+        setMutationError(
+          error instanceof Error
+            ? error.message
+            : 'Não foi possível excluir a ordem de serviço.',
         );
       },
     });
@@ -132,18 +155,25 @@ export function ServiceOrdersPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsCreateOpen(true)}
-          className="rd-os-btn rd-os-btn-primary"
-        >
-          + Nova OS
-        </button>
+        {canManageOrders && (
+          <button
+            type="button"
+            onClick={() => setIsCreateOpen(true)}
+            className="rd-os-btn rd-os-btn-primary"
+          >
+            + Nova OS
+          </button>
+        )}
       </div>
 
       {createdNotice && (
         <div className="rd-os-empty" role="status">
           {createdNotice}
+        </div>
+      )}
+      {mutationError && (
+        <div className="rd-os-error" role="alert">
+          {mutationError}
         </div>
       )}
 
@@ -248,6 +278,7 @@ export function ServiceOrdersPage() {
               <ServiceOrderCard
                 key={order.id ?? order.protocol}
                 order={order}
+                canManage={canManageOrders}
                 statusOptions={SERVICE_ORDER_STATUS_OPTIONS}
                 isUpdatingStatus={updateStatusMutation.isPending}
                 isDeleting={deleteMutation.isPending}

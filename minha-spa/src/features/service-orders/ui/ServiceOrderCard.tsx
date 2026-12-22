@@ -3,6 +3,7 @@ import type { StatusOption } from '../model/serviceOrder.constants';
 
 interface ServiceOrderCardProps {
   order: ServiceOrder;
+  canManage: boolean;
   statusOptions: StatusOption[];
   isUpdatingStatus: boolean;
   isDeleting: boolean;
@@ -31,6 +32,7 @@ function getChecklistSummary(order: ServiceOrder): string {
 
 export function ServiceOrderCard({
   order,
+  canManage,
   statusOptions,
   isUpdatingStatus,
   isDeleting,
@@ -46,6 +48,7 @@ export function ServiceOrderCard({
           <p className="rd-os-client">
             {order.clientName} • {order.contactNumber}
           </p>
+          <p className="rd-os-client">{order.deviceModel ?? 'Modelo não informado'}</p>
         </div>
         <span className="rd-os-amount">{formatCurrency(order.budgetAmount)}</span>
       </div>
@@ -87,19 +90,21 @@ export function ServiceOrderCard({
           ))}
         </select>
 
-        <div className="rd-os-actions">
-          <button type="button" onClick={() => onEdit(order)} className="rd-os-edit">
-            Editar
-          </button>
-          <button
-            type="button"
-            disabled={isDeleting}
-            onClick={() => onDelete(order.protocol)}
-            className="rd-os-delete"
-          >
-            Excluir
-          </button>
-        </div>
+        {canManage && (
+          <div className="rd-os-actions">
+            <button type="button" onClick={() => onEdit(order)} className="rd-os-edit">
+              Editar
+            </button>
+            <button
+              type="button"
+              disabled={isDeleting}
+              onClick={() => onDelete(order.protocol)}
+              className="rd-os-delete"
+            >
+              Excluir
+            </button>
+          </div>
+        )}
       </div>
     </article>
   );

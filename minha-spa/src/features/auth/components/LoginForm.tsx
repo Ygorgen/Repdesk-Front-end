@@ -1,14 +1,15 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import './LoginForm.css';
 
 export function LoginForm() {
-  const { login } = useAuth();
+  const { login, isAuthenticated, isLoading } = useAuth();
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState('admin@repdesk.com');
-  const [password, setPassword] = useState('123456');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -20,12 +21,29 @@ export function LoginForm() {
     try {
       await login({ email, password });
       navigate('/', { replace: true });
-    } catch {
-      setError('E-mail ou senha inválidos.');
+    } catch (requestError: unknown) {
+      const status = axios.isAxiosError(requestError)
+        ? requestError.response?.status
+        : undefined;
+      setError(
+        status === 401
+          ? 'E-mail ou senha inválidos.'
+          : 'Não foi possível conectar à API. Tente novamente.',
+      );
     } finally {
       setSubmitting(false);
     }
   };
+
+  if (isLoading) {
+    return (
+      <main className="rd-login-page">
+        <p role="status">Validando sessão...</p>
+      </main>
+    );
+  }
+
+  if (isAuthenticated) return <Navigate to="/" replace />;
 
   return (
     <main className="rd-login-page">

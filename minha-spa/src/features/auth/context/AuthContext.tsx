@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { tokenStorage } from '../../../shared/api/tokenStorage';
 import { authApi } from '../api/authApi';
 import type { AuthUser, LoginRequest, Role } from '../model/auth.types';
@@ -21,37 +22,25 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-const BYPASS_AUTH =
-  import.meta.env.DEV && import.meta.env.VITE_BYPASS_AUTH === 'true';
-
-const DEV_USER: AuthUser = {
-  id: 'dev-user',
-  name: 'Ygor (Modo Dev)',
-  email: 'dev@repdesk.com',
-  tenantName: 'Assistencia Matriz',
-  roles: ['ADMIN', 'TECHNICIAN', 'ATTENDANT'],
-};
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(BYPASS_AUTH ? DEV_USER : null);
-  const [isLoading, setIsLoading] = useState(!BYPASS_AUTH);
+  const queryClient = useQueryClient();
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   const logout = useCallback(() => {
     tokenStorage.clear();
+    queryClient.clear();
     setUser(null);
-  }, []);
+  }, [queryClient]);
 
   useEffect(() => {
-    if (BYPASS_AUTH) return;
-
     const handleUnauthorized = () => logout();
     window.addEventListener('auth:unauthorized', handleUnauthorized);
     return () => window.removeEventListener('auth:unauthorized', handleUnauthorized);
   }, [logout]);
 
   useEffect(() => {
-    if (BYPASS_AUTH) return;
-
     const bootstrap = async () => {
       if (!tokenStorage.get()) {
         setIsLoading(false);
@@ -59,7 +48,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        setUser(await authApi.me());
+        const authenticatedUser = await queryClient.fetchQuery({
+          queryKey: ['auth', 'me'],
+          queryFn: authApi.me,
+          staleTime: Infinity,
+          retry: false,
+        });
+        setUser(authenticatedUser);
       } catch {
         logout();
       } finally {
@@ -68,18 +63,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     void bootstrap();
-  }, [logout]);
+  }, [logout, queryClient]);
 
   const login = useCallback(async (payload: LoginRequest) => {
-    if (BYPASS_AUTH) {
-      setUser(DEV_USER);
-      return;
-    }
-
     const { accessToken, user: loggedUser } = await authApi.login(payload);
+    queryClient.clear();
     tokenStorage.set(accessToken);
     setUser(loggedUser);
-  }, []);
+  }, [queryClient]);
 
   const hasRole = useCallback(
     (role: Role) => Boolean(user?.roles.includes(role)),
